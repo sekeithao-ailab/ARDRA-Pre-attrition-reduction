@@ -1,0 +1,43 @@
+# ARDRA — Adaptive Reading & Digital-Readiness Accelerator
+
+**Owner / Presenter:** Sekeitha Osborne, Onboarding Specialist, Campus  
+**Purpose:** Demo + API + Integration artifacts to implement a pre-onboarding **pre-attrition** engine that uses a short multimodal diagnostic (reading comprehension, read-aloud fluency, digital tasks) to automatically sort students into targeted micro-learning cohorts delivered in the LMS and Zoom.  
+
+This repo contains:
+- A simple Replit demo (Flask) that simulates diagnostic → scoring → cohort assignment.
+- `cohorting-openapi.yaml` — OpenAPI spec for the Cohorting Engine (production-ready).
+- `lti-manifest.json` — sample LTI 1.3 manifest for launching ARDRA from the LMS.
+- LTI endpoints & Zoom webhook spec (in README).
+- Guidance on wiring production services (Speechace, Verbit, Panopto/Kaltura, OpenAI).
+- Pitch and strategic notes (for leadership).
+
+---
+
+## Executive summary (Onboarding Specialist perspective)
+
+Our problem: students "melt" between admission and onboarding because many lack reading fluency, comprehension, and basic digital skills. Our solution: a short diagnostic that produces explainable readiness scores and automatically places students into 2–3 micro-learning sessions before onboarding. Benefits:
+- Reduce pre-term attrition (target 15% relative reduction).
+- Increase onboarding completion and reduce staff remedial time.
+- Measurable ROI via a randomized pilot and scalable architecture.
+
+The artifacts below let engineering run a demo and register production integrations in the Campus LMS and Zoom.
+
+---
+
+## Quickstart — run demo on Replit (local / cloud)
+
+**Files in this repo (demo):**
+- `app.py` — Flask demo server that simulates scoring & cohorting.
+- `templates/index.html`, `static/script.js`, `static/style.css` — UI.
+- `requirements.txt`
+- `cohorting-openapi.yaml` — API spec
+- `lti-manifest.json` — LTI manifest
+- `README.md` — this file
+
+### 1) Run locally / on Replit
+
+1. Create a new Replit (Python/Flask) or run locally.
+2. Copy files into the Replit project or your local project folder.
+3. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
