@@ -1,0 +1,144 @@
+# ARDRA — Adaptive Reading & Digital-Readiness Accelerator
+
+**Owner / Presenter:** Sekeitha Osborne, Onboarding Specialist, Campus  
+**Purpose:** Demo + API + Integration artifacts to implement a pre-onboarding **pre-attrition** engine that uses a short multimodal diagnostic (reading comprehension, read-aloud fluency, digital tasks) to automatically sort students into targeted micro-learning cohorts delivered in the LMS and Zoom.  
+
+This repo contains:
+- A full-stack React + Express demo that implements diagnostic → scoring → cohort assignment.
+- `cohorting-openapi.yaml` — OpenAPI spec for the Cohorting Engine (production-ready).
+- `lti-manifest.json` — sample LTI 1.3 manifest for launching ARDRA from the LMS.
+- LTI endpoints & Zoom webhook spec.
+- Guidance on wiring production services (Speechace, Verbit, Panopto/Kaltura, Gemini AI).
+
+---
+
+## Executive Summary (Onboarding Specialist Perspective)
+
+**Our problem:** Students "melt" between admission and onboarding because many lack reading fluency, comprehension, and basic digital skills. 
+
+**Our solution:** A short diagnostic that produces explainable readiness scores and automatically places students into 2–3 micro-learning sessions before onboarding. 
+
+**Benefits:**
+- Reduce pre-term attrition (target 15% relative reduction).
+- Increase onboarding completion and reduce staff remedial time.
+- Measurable ROI via a randomized pilot and scalable architecture.
+
+The artifacts below let engineering run a demo and register production integrations in the Campus LMS and Zoom.
+
+---
+
+## Quickstart — Run Demo
+
+### Prerequisites
+- Node.js 18+
+- PostgreSQL database (provided by Replit)
+
+### 1) Run on Replit
+
+1. Click the "Run" button or use the Start application workflow
+2. The app will be available at the provided Replit URL
+3. Navigate to `/` to start a student diagnostic
+4. Navigate to `/dashboard` to view the coach dashboard
+
+### 2) Run Locally
+
+```bash
+# Install dependencies
+npm install
+
+# Push database schema
+npm run db:push
+
+# Start development server
+npm run dev
+```
+
+Open http://localhost:5000 to access the application.
+
+---
+
+## Application Structure
+
+### Student Diagnostic Flow
+1. **Consent** — FERPA-compliant recording consent modal
+2. **Reading Comprehension** — Read passage, write summary, answer comprehension questions
+3. **Read-Aloud Recording** — Record oral reading (can skip for demo)
+4. **Digital Skills** — Complete 4 digital literacy tasks
+5. **Results** — View scores and cohort assignment
+
+### Coach Dashboard
+- **Dashboard** — Overview stats, upcoming sessions, flagged items
+- **Students** — Full roster with diagnostic scores
+- **Cohorts** — Manage learning cohorts by type
+- **Flagged** — Review queue for low-confidence assessments
+- **Analytics** — Completion funnels, score distributions, pilot metrics
+
+---
+
+## Cohort Types
+
+| Cohort | Criteria | Focus |
+|--------|----------|-------|
+| **GREEN** | Composite ≥ 85 | Ready for onboarding |
+| **FluencyLab** | FL < 65, others OK | Oral reading practice |
+| **ComprehensionLab** | RC < 65, others OK | Reading strategies |
+| **DigitalSkillsLab** | DL < 65, others OK | Tech fundamentals |
+| **RESCUE** | Composite < 65 or 2+ weak areas | Intensive support |
+
+---
+
+## API Endpoints
+
+### Diagnostic API
+- `POST /api/diagnostic/submit` — Submit diagnostic assessment
+- `GET /api/passages` — Get reading passages
+
+### Coach API
+- `GET /api/dashboard/stats` — Dashboard statistics
+- `GET /api/students` — Student roster with scores
+- `GET /api/cohorts` — Cohort list with students
+- `GET /api/review-queue` — Flagged items for review
+- `GET /api/analytics` — Analytics data
+
+### Cohorting Engine API
+- `POST /v1/cohorts/assign` — Assign students to cohorts
+- `POST /v1/lms/groups` — Create LMS groups
+- `POST /v1/zoom/meetings` — Create Zoom meetings
+
+---
+
+## Production Notes
+
+### Replace Demo Heuristics With:
+- **Video Capture:** Panopto/Kaltura for recording
+- **Speech Recognition:** Speechace for pronunciation scoring with forced alignment
+- **Transcription:** Verbit for FERPA-compliant audio transcription
+- **LLM Scoring:** Currently using Gemini AI; can swap for OpenAI/Anthropic
+
+### Compliance Requirements:
+- Ensure FERPA compliance with explicit consent flow before recording
+- Implement data retention policies for audio/transcripts
+- Use LTI 1.3 for embedding in the LMS
+- Use AGS (Assignment and Grade Services) to return outcomes
+
+### LTI 1.3 Integration:
+See `lti-manifest.json` for the LTI configuration. Register the tool in your LMS with:
+- Launch URL: `https://your-domain.com/lti/launch`
+- JWKS URL: `https://your-domain.com/.well-known/jwks.json`
+- Login URL: `https://your-domain.com/lti/login`
+
+---
+
+## Technology Stack
+
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, shadcn/ui
+- **Backend:** Node.js, Express, TypeScript
+- **Database:** PostgreSQL with Drizzle ORM
+- **AI:** Google Gemini for reading comprehension scoring
+- **State Management:** TanStack Query (React Query)
+
+---
+
+## Contact
+
+**Sekeitha Osborne** — Onboarding Specialist, Campus
