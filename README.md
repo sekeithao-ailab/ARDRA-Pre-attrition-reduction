@@ -105,6 +105,48 @@ Open http://localhost:5000 to access the application.
 - `POST /v1/lms/groups` — Create LMS groups
 - `POST /v1/zoom/meetings` — Create Zoom meetings
 
+### Cohort Assignment Example
+
+```bash
+curl -X POST "https://your-domain.com/v1/cohorts/assign" \
+  -H "Content-Type: application/json" \
+  -H "X-ARDRA-API-KEY: your_api_key" \
+  -d '{
+    "students": [{
+      "student_id": "s_demo_1",
+      "name": "Alex Demo",
+      "email": "alex@example.edu",
+      "program": "Paralegal",
+      "time_zone": "America/Los_Angeles",
+      "availability": ["2025-12-02T17:00:00Z/2025-12-02T18:00:00Z"],
+      "esl_flag": false,
+      "readiness": {"RC": 72, "FL": 60, "DL": 85, "composite": 68}
+    }],
+    "coaches": [{"coach_id": "c_1", "capacity": 8, "time_zone":"America/Los_Angeles", "skills":["FL","RC"]}],
+    "params": {"red_threshold": 65, "green_threshold":85, "max_cohort_size":4}
+  }'
+```
+
+Response:
+```json
+{
+  "cohorts": [{
+    "cohort_id": "co_1234567890_abc123",
+    "cohort_type": "FluencyLab",
+    "students": [{"student_id": "s_demo_1", "name": "Alex Demo", "email": "alex@example.edu"}],
+    "coach_id": "c_1",
+    "status": "scheduled",
+    "created_at": "2025-12-02T17:00:00Z"
+  }]
+}
+```
+
+The cohorting engine automatically:
+- Creates coaches if they don't exist
+- Creates students if they don't exist
+- Assigns students to appropriate cohort types based on readiness scores
+- Matches coaches to cohorts based on skills
+
 ### Zoom Meeting Creation Example
 
 ```bash

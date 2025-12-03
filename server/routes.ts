@@ -290,6 +290,25 @@ Educational institutions have a responsibility to ensure that all students have 
         cohortGroups[cohortType].push(student);
       }
 
+      // Ensure coaches exist in database
+      const coachMap: Record<string, string> = {}; // coach_id from request -> database id
+      if (data.coaches) {
+        for (const coachData of data.coaches) {
+          let coach = await storage.getCoachByCoachId(coachData.coach_id);
+          if (!coach) {
+            coach = await storage.createCoach({
+              coachId: coachData.coach_id,
+              name: `Coach ${coachData.coach_id}`,
+              email: `${coachData.coach_id}@campus.edu`,
+              capacity: coachData.capacity || 8,
+              timeZone: coachData.time_zone,
+              skills: coachData.skills
+            });
+          }
+          coachMap[coachData.coach_id] = coach.id;
+        }
+      }
+
       // Create cohorts
       const createdCohorts: any[] = [];
 
@@ -299,14 +318,18 @@ Educational institutions have a responsibility to ensure that all students have 
           const group = cohortStudents.slice(i, i + params.max_cohort_size);
           const cohortId = `co_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
 
-          // Find available coach
-          const availableCoach = data.coaches?.[0];
+          // Find available coach (match by skills if possible)
+          const availableCoach = data.coaches?.find(c => 
+            c.skills?.includes(cohortType.replace("Lab", "")) || 
+            c.skills?.includes("FL") || 
+            c.skills?.includes("RC")
+          ) || data.coaches?.[0];
 
-          // Create cohort
+          // Create cohort with database coach ID
           const cohort = await storage.createCohort({
             cohortId,
             cohortType,
-            coachId: availableCoach?.coach_id,
+            coachId: availableCoach ? coachMap[availableCoach.coach_id] : undefined,
             status: "scheduled"
           });
 
