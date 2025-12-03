@@ -7,6 +7,7 @@ import {
   type ReadinessProfile
 } from "@shared/schema";
 import { scoreReadingComprehension, generateSessionAgenda, generatePersonalizedFeedback } from "./gemini";
+import { createCohortMeeting, isZoomEnabled } from "./zoom";
 import { z } from "zod";
 
 // Cohorting Engine: Determine cohort type based on readiness profile
@@ -427,23 +428,52 @@ Educational institutions have a responsibility to ensure that all students have 
         return res.status(404).json({ error: "Cohort not found" });
       }
 
-      const meeting = await storage.createZoomMeeting(
-        cohort.id,
-        coach_id,
-        new Date(start_time),
-        duration_minutes || 30
-      );
+      let meetingLink: string;
+      let meetingId: string;
+      let startUrl: string | undefined;
+
+      // Use real Zoom API if credentials are configured
+      if (isZoomEnabled()) {
+        try {
+          const zoomMeeting = await createCohortMeeting(
+            cohort_id,
+            cohort.cohortType,
+            new Date(start_time),
+            duration_minutes || 30,
+            coach_id
+          );
+          meetingId = zoomMeeting.meetingId;
+          meetingLink = zoomMeeting.joinUrl;
+          startUrl = zoomMeeting.startUrl;
+          console.log("[ARDRA] Zoom meeting created via API:", meetingId);
+        } catch (zoomError) {
+          console.error("[ARDRA] Zoom API error:", zoomError);
+          return res.status(502).json({ error: "Failed to create Zoom meeting" });
+        }
+      } else {
+        // Fallback to mock meeting for demo/development
+        const mockMeeting = await storage.createZoomMeeting(
+          cohort.id,
+          coach_id,
+          new Date(start_time),
+          duration_minutes || 30
+        );
+        meetingId = mockMeeting.meetingId || `mock_${Date.now()}`;
+        meetingLink = mockMeeting.meetingLink || `https://zoom.us/j/${meetingId}`;
+        console.log("[ARDRA] Mock Zoom meeting created:", meetingId);
+      }
 
       // Update cohort with meeting info
       await storage.updateCohort(cohort.id, {
-        meetingLink: meeting.meetingLink,
-        meetingId: meeting.meetingId,
+        meetingLink,
+        meetingId,
         meetingTime: new Date(start_time)
       });
 
       res.status(201).json({
-        meeting_link: meeting.meetingLink,
-        meeting_id: meeting.meetingId
+        meeting_link: meetingLink,
+        meeting_id: meetingId,
+        start_url: startUrl
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to create Zoom meeting" });

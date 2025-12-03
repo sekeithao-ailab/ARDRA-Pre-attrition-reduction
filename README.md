@@ -105,6 +105,46 @@ Open http://localhost:5000 to access the application.
 - `POST /v1/lms/groups` — Create LMS groups
 - `POST /v1/zoom/meetings` — Create Zoom meetings
 
+### Zoom Meeting Creation Example
+
+```bash
+POST /v1/zoom/meetings
+Content-Type: application/json
+
+{
+  "cohort_id": "co_123",
+  "coach_id": "coach_456",
+  "start_time": "2025-12-02T17:00:00Z",
+  "duration_minutes": 30
+}
+```
+
+When Zoom credentials are configured, this calls the Zoom API:
+```
+POST https://api.zoom.us/v2/users/{userId}/meetings
+Headers: Authorization: Bearer {access_token}
+Payload: {
+  "topic": "ARDRA Fluency Lab - Cohort co_123",
+  "type": 2,
+  "start_time": "2025-12-02T17:00:00Z",
+  "duration": 30,
+  "settings": {
+    "auto_recording": "cloud",
+    "participants_video": false,
+    "host_video": true
+  }
+}
+```
+
+Response:
+```json
+{
+  "meeting_link": "https://zoom.us/j/123456789",
+  "meeting_id": "123456789",
+  "start_url": "https://zoom.us/s/123456789?zak=..."
+}
+```
+
 ---
 
 ## Production Notes
@@ -120,6 +160,14 @@ Open http://localhost:5000 to access the application.
 - Implement data retention policies for audio/transcripts
 - Use LTI 1.3 for embedding in the LMS
 - Use AGS (Assignment and Grade Services) to return outcomes
+
+### Zoom Integration:
+To enable real Zoom meeting creation, set these environment variables:
+- `ZOOM_ACCOUNT_ID` — Your Zoom account ID
+- `ZOOM_CLIENT_ID` — Server-to-Server OAuth app client ID
+- `ZOOM_CLIENT_SECRET` — Server-to-Server OAuth app client secret
+
+Without these, the app uses mock meeting links for demo purposes.
 
 ### LTI 1.3 Integration:
 See `lti-manifest.json` for the LTI configuration. Register the tool in your LMS with:
