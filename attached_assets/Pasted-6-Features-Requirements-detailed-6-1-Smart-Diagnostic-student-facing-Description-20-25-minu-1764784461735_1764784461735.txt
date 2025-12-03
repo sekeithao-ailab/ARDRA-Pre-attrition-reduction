@@ -1,0 +1,122 @@
+6 — Features & Requirements (detailed)
+6.1 Smart Diagnostic (student-facing)
+Description: 20-25 minute multimodal assessment embedded in LMS via LTI.
+Functional requirements
+Launch via LTI 1.3 with context (student identity, course context, deployment id).
+
+
+Three components:
+
+
+Reading Comprehension: short passage + free-text summary + 3–5 comprehension prompts (typed).
+
+
+Read-Aloud Fluency: student records reading a portion of passage (audio captured via LMS-embedded widget).
+
+
+Digital Skills: 4–6 short simulated authentic tasks (upload a file mock, fill a form, navigate simulated LMS page).
+
+
+Consent screen before recording with FERPA-compliant language and retention policy.
+
+
+Offline/upload fallback if recording not supported on device.
+
+
+Immediate client-side UX: mic check, sample recording, guidance for good audio quality.
+
+
+Non-functional
+Diagnostic should complete end-to-end processing and present results within 5 minutes typical (MVP target).
+
+
+6.2 Scoring & Feedback Engine
+Description: Produce RC, FL, DL scores and meaningful feedback.
+Functional
+RC Scoring: use LLM prompt to assign raw rubric (0–4) and map to 0–100. Return rc_score_raw, rc_score_100, rationale, model_summary.
+
+
+FL Scoring: ASR → forced alignment → compute WPM, words-correct %, substitutions/omissions, pronunciation score (Speechace), prosody features (OpenSMILE or vendor), and composite FL (0–100).
+
+
+DL Scoring: automated validation of the micro tasks (% success) → 0–100.
+
+
+Composite readiness: composite = round(0.45*RC + 0.35*FL + 0.20*DL).
+
+
+Return confidence for each score and flag low-confidence results for human review.
+
+
+Outputs
+JSON with student id, RC, FL, DL, composite, metrics, LLM micro-tips, pronunciation drills, and suggested cohort agenda.
+
+
+6.3 Cohorting Engine
+Description: Deterministic rules to map students into micro-paths and group them into cohorts.
+Logic
+GREEN: composite ≥85 → no sessions (optional enrichment).
+
+
+RESCUE: composite <65 → intensive rescue (3–5 sessions + 1:1).
+
+
+YELLOW: 65 ≤ composite <85 → assign top 1–2 subscore deficits where subscore < threshold.
+
+
+Subscore thresholds: FL<65, RC<65, DL<70 (tunable).
+
+
+Group students by subscore band ±5, timezone, availability; cohort size 3–6 (default 4).
+
+
+Round-robin coach assignment with workload and skill weighting.
+
+
+Create LMS group + Zoom meeting for cohort; send calendar invites and LMS notifications.
+
+
+API
+POST /v1/cohorts/assign — batch assign.
+
+
+GET /v1/cohorts/{cohort_id} — details.
+
+
+POST /v1/lms/groups & POST /v1/zoom/meetings.
+
+
+6.4 Coach & Instructor Dashboard
+Description: Web UI (or LMS-embedded page) showing roster, readiness, flagged students, and quick actions.
+Functional
+Roster with RC/FL/DL/composite and confidence.
+
+
+Filters by cohort, coach, program, ESL flag.
+
+
+Quick actions: send templated outreach, schedule 1:1, mark manual override, request human transcript review.
+
+
+Suggested agenda per cohort (LLM-generated) with timestamps for live session.
+
+
+Attendance view (Zoom attendance API ingestion).
+
+
+Audit logs for all staff actions.
+
+
+6.5 LMS Integration & Outcomes
+LTI 1.3 tool provider (Advantage) for secure launch and roster context.
+
+
+Use AGS (Assignment & Grade Services) to post a single readiness outcome to gradebook.
+
+
+Group creation using LMS API or LTI group provisioning.
+
+
+Authentication via platform-provided LTI claims.
+
+

@@ -1,0 +1,99 @@
+Project: ARDRA — Adaptive Reading & Digital-Readiness Accelerator
+ Owner: Sekeitha Osborne, Onboarding Specialist, Campus
+ Executive sponsor: VP Student Success (TBD)
+ Document version: 1.0
+
+1 — Overview (one-line)
+ARDRA is a pre-onboarding system that diagnoses reading comprehension, oral reading fluency, and basic digital literacy, then automatically places students into short, laser-targeted micro-learning cohorts so they arrive at onboarding ready — reducing pre-term attrition and saving staff time.
+
+2 — Background & Problem
+Many admitted students “melt” between admission and the first term because they lack reading/digital readiness. Onboarding currently reacts after students are already at risk. A short, automated diagnostic + cohorted micro-learning delivered in the LMS and Zoom will remediate gaps earlier, increase onboarding completion, and protect tuition revenue.
+Key facts that motivate this solution:
+Students who are not digitally ready or who struggle with reading are more likely to drop out before term start.
+
+
+Campus already has LMS and Zoom — enabling low-friction delivery and higher adoption.
+
+
+Leadership prioritizes reducing pre-attrition and improving Gen Z engagement.
+
+
+
+3 — Objectives & Success Criteria
+Objectives
+Diagnose reading comprehension, oral reading fluency (read-aloud), and digital task skills immediately after admission.
+
+
+Automatically assign students to micro-learning cohorts pre-onboarding (Fluency, Comprehension, Digital, Rescue).
+
+
+Deliver scaffolded, measurable remediation (small live Zoom sessions + asynchronous practice in LMS).
+
+
+Provide coaches/instructors with actionable agendas and risk dashboards.
+
+
+Measure impact through a randomized pilot and prove reduction in pre-attrition and improvements in readiness.
+
+
+Success metrics (pilot)
+Primary: Reduce pre-attrition (admit → term start melt) by ≥15% relative versus control.
+
+
+Secondary: Increase readiness (composite) by ≥0.25 standard deviations (treatment vs control).
+
+
+Diagnostic completion rate ≥ 80%.
+
+
+Micro-session attendance ≥ 70%.
+
+
+Diagnostic → cohort assignment processing time ≤ 5 minutes (near real-time).
+
+
+% of AI outputs (RC score, FL metrics) with confidence > threshold (≥0.85) ≥ 80%.
+
+
+
+4 — Users & Personas
+Primary: Newly admitted students (consent to diagnostic).
+
+
+Secondary: Onboarding Specialists / Success Coaches (Sekeitha Osborne & OS team).
+
+
+Tertiary: Admissions counselors, Financial Aid officers, Instructors / Faculty, Product & Engineering teams.
+
+
+
+5 — Scope
+In scope (MVP)
+LMS-embedded diagnostic (reading passage + student summary, read-aloud recording, digital tasks).
+
+
+LMS-embedded record widget (MediaRecorder/WebRTC) or integration with Panopto/Kaltura if Campus uses them.
+
+
+ASR + forced alignment + pronunciation scoring pipeline (Speechace / vendor) + fallback method.
+
+
+LLM scoring for reading comprehension and micro-tip generation (OpenAI/Claude, with templates).
+
+
+Cohorting engine (deterministic rules, grouping, coach assignment).
+
+
+Automatic cohort creation: LMS group and Zoom meeting creation (Zoom OAuth).
+
+
+Posting readiness score to LMS gradebook (LTI AGS / Outcomes).
+
+
+Instructor/Coach dashboard with roster, readiness, flagged students, suggested agenda.
+
+
+Analytics instrumentation and A/B experiment framework (Postgres/BigQuery + GrowthBook or similar).
+
+
+Pilot execution plan and measurement.

@@ -1,0 +1,174 @@
+6.7 Data & Analytics
+Store events via xAPI or structured event logs into LRS or BigQuery.
+
+
+Tables: students, diagnostics_pre, diagnostics_post, cohort_assignments, attendance, enrollment_outcomes, audit_logs.
+
+
+Experiment controller (GrowthBook) for RCT assignment and flags.
+
+
+Dashboards: diagnostic completion, readiness distribution, cohort attendance, pre-attrition funnel, RCA.
+
+
+
+7 — Non-functional Requirements
+Security & Privacy: FERPA compliance; explicit recording consent; encryption in transit (TLS) and at rest (AES-256 with KMS); vendor BAAs.
+
+
+Reliability & Performance: diagnostic processing latency target ≤ 5 minutes; cohort assignment latency ≤ 1 minute for single student; system gracefully degrades (queueing).
+
+
+Scalability: support pilot cohort sizes and ability to scale to full-term admits (tens of thousands with autoscaling).
+
+
+Accessibility: transcripts, captioning (Verbit), keyboard navigation, WCAG AA compliance for UIs.
+
+
+Internationalization: English baseline; prepare for Spanish in future phases.
+
+
+
+8 — Data Model (core entities)
+Student: student_id, name, email, program, time_zone, esl_flag, lms_id.
+
+
+Diagnostic: diagnostic_id, student_id, passage_id, submission_ts, rc_score_raw, rc_score_100, fl_metrics, dl_score, composite, confidence, audio_link, transcript_link.
+
+
+Cohort: cohort_id, type, students[], coach_id, meeting_time, meeting_link, lms_group_id, status.
+
+
+Coach: coach_id, name, capacity, time_zone, skills.
+
+
+AuditLog: actor_id, action, target, ts, details.
+
+
+ExperimentAssignment: student_id, arm, strata, assigned_ts.
+
+
+
+9 — API Contracts (examples)
+POST /v1/diagnostic/submit
+ Payload:
+{
+  "student_id":"s_123",
+  "passage_id":"p1",
+  "transcript_url":"https://.../audio.wav",
+  "summary":"Student summary text",
+  "duration_seconds":45,
+  "digital_score":85
+}
+
+Response: diagnostic_id + processing status.
+POST /v1/cohorts/assign
+ Payload: see earlier in PRD (students[], coaches[], params).
+ Response: cohorts[].
+POST /v1/lti/outcome
+ Payload: submit readiness score to LMS AGS.
+Webhook: POST /webhooks/zoom/recording_completed
+ Payload: Zoom event (recording links); server validates signature and enqueues audio.
+
+10 — UX & User Flows
+Student flow
+Student receives invite to diagnostic (LMS notification).
+
+
+Student launches LTI tool; sees consent modal.
+
+
+Completes reading comprehension tasks, records read-aloud, completes digital tasks.
+
+
+Submits — sees immediate micro-feedback summary (RC/FL/DL + 1–3 micro-tips).
+
+
+Within minutes, receives cohort assignment and calendar invites.
+
+
+Coach flow
+Coach receives cohort assignment (email / LMS message).
+
+
+Coach opens dashboard; reviews roster with flagged items & suggested 30-min agenda.
+
+
+Coach runs Zoom micro-session, uses LLM agenda prompts, marks attendance.
+
+
+Coach can request manual transcript review or adjust cohort.
+
+
+Admin flow
+Admin accesses analytics dashboard, monitors diagnostic completion, cohort fill rates, and attrition funnel. Admin can override cohort rules and export data.
+
+
+
+11 — Pilot Plan (RCT) — execution components
+Scope: ~350 admitted students (175 treatment / 175 control), single program.
+Key steps
+Instrument and register LTI tool with LMS.
+
+
+Procure vendor trials: Speechace + Verbit + OpenAI/Anthropic.
+
+
+Author 3 starter micro-lessons (Fluency, Comprehension, Digital).
+
+
+Recruit & train 3–4 coaches.
+
+
+Randomize admitted students (stratified by program & ESL flag).
+
+
+Run 4-week pre-onboarding micro-learning window.
+
+
+Collect pre/post diagnostics, attendance, onboarding completion, and final enrollment outcome.
+
+
+Analyze via ANCOVA/logistic regression (intent-to-treat).
+
+
+Pilot acceptance
+Diagnostic completion rate ≥ 80%.
+
+
+Micro-session attendance ≥ 70%.
+
+
+Primary outcome: relative pre-attrition reduction ≥ 15% vs control.
+
+
+
+12 — Acceptance Criteria (MVP)
+Diagnostic can be launched via LTI 1.3 and authenticated correctly for student/teacher roles.
+
+
+Student can record audio in LMS widget; audio is stored and accessible via a secure URL with proper consent flag.
+
+
+System computes RC, FL, DL and composite and returns results within 5 minutes for ≥ 80% of submissions.
+
+
+Cohorting engine assigns student to micro-paths and creates LMS group and Zoom meeting; invites sent.
+
+
+Readiness outcome posted to LMS gradebook via AGS.
+
+
+Coach dashboard shows roster, readiness, and suggested agenda; coaches can send a templated outreach message.
+
+
+Logging/audit exists for all score calculations and cohort assignments.
+
+
+Human-in-loop queue exists for low-confidence transcripts and error handling.
+
+
+Pilot analytics dashboards report diagnostic completion, readiness distribution, cohort attendance, and early attrition signals.
+
+
+Privacy: consent recorded for every recording; retention policy enforced.

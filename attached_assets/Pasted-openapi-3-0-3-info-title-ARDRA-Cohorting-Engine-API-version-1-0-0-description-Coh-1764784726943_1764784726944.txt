@@ -1,0 +1,501 @@
+openapi: 3.0.3
+info:
+  title: ARDRA Cohorting Engine API
+  version: "1.0.0"
+  description: |
+    Cohorting Engine API for ARDRA (Adaptive Reading & Digital-Readiness Accelerator).
+    Provides deterministic cohort assignment, LMS group creation, Zoom meeting creation,
+    cohort retrieval, and webhook endpoints (Zoom recordings).
+    Use this API to automate the pre-onboarding cohorting workflow and to connect
+    to LMS and Zoom systems.
+servers:
+  - url: https://api.aradra.campus.edu/v1
+    description: Production API
+  - url: https://staging.api.aradra.campus.edu/v1
+    description: Staging
+  - url: http://localhost:3000/v1
+    description: Local development
+
+security:
+  - internal_api_key: []
+
+tags:
+  - name: cohorts
+    description: Cohort assignment and retrieval
+  - name: lms
+    description: LMS provisioning and outcomes
+  - name: zoom
+    description: Zoom meeting orchestration
+  - name: webhooks
+    description: Webhooks (Zoom, LMS)
+
+components:
+  securitySchemes:
+    internal_api_key:
+      type: apiKey
+      in: header
+      name: X-ARDRA-API-KEY
+      description: Internal API key for server-to-server authorized calls.
+    zoom_oauth:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://zoom.us/oauth/authorize
+          tokenUrl: https://zoom.us/oauth/token
+          scopes:
+            meeting:write: Create and manage meetings
+            recording:read: Read cloud recordings
+            user:read: Read user profile
+    lti_bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT bearer token for LTI 1.3 platform-to-tool calls (validate via platform keys).
+
+  schemas:
+    Student:
+      type: object
+      required:
+        - student_id
+        - name
+        - email
+      properties:
+        student_id:
+          type: string
+          description: Campus unique student identifier
+        name:
+          type: string
+        email:
+          type: string
+        program:
+          type: string
+        time_zone:
+          type: string
+          example: "America/Los_Angeles"
+        availability:
+          type: array
+          items:
+            type: string
+            example: "2025-12-02T17:00:00Z/2025-12-02T18:00:00Z"
+        esl_flag:
+          type: boolean
+        demographics:
+          type: object
+          additionalProperties: true
+
+    ReadinessProfile:
+      type: object
+      required: [RC, FL, DL, composite]
+      properties:
+        RC:
+          type: number
+          description: Reading Comprehension score (0-100)
+          example: 72
+        FL:
+          type: number
+          description: Fluency score (0-100)
+          example: 61
+        DL:
+          type: number
+          description: Digital Literacy score (0-100)
+          example: 85
+        composite:
+          type: number
+          description: Composite readiness (0-100)
+          example: 68
+
+    Cohort:
+      type: object
+      properties:
+        cohort_id:
+          type: string
+        cohort_type:
+          type: string
+          description: Cohort type (GREEN, RESCUE, FluencyLab, ComprehensionLab, DigitalSkillsLab)
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/Student'
+        coach_id:
+          type: string
+        meeting_time:
+          type: string
+          format: date-time
+        meeting_link:
+          type: string
+        lms_group_id:
+          type: string
+        status:
+          type: string
+          enum: [scheduled, filled, complete, canceled]
+        created_at:
+          type: string
+          format: date-time
+
+    AssignCohortsRequest:
+      type: object
+      required:
+        - students
+      properties:
+        students:
+          type: array
+          items:
+            type: object
+            required: [student_id, name, email, readiness]
+            properties:
+              student_id: { type: string }
+              name: { type: string }
+              email: { type: string }
+              program: { type: string }
+              time_zone: { type: string }
+              availability:
+                type: array
+                items:
+                  type: string
+              esl_flag: { type: boolean }
+              readiness:
+                $ref: '#/components/schemas/ReadinessProfile'
+        coaches:
+          type: array
+          items:
+            type: object
+            required: [coach_id, capacity]
+            properties:
+              coach_id: { type: string }
+              capacity: { type: integer, example: 10 }
+              time_zone: { type: string }
+              skills:
+                type: array
+                items: { type: string }
+        params:
+          type: object
+          properties:
+            red_threshold:
+              type: integer
+              default: 65
+            green_threshold:
+              type: integer
+              default: 85
+            max_cohort_size:
+              type: integer
+              default: 4
+
+    AssignCohortsResponse:
+      type: object
+      properties:
+        cohorts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cohort'
+
+    LmsGroupRequest:
+      type: object
+      required: [cohort_id, course_id, student_ids]
+      properties:
+        cohort_id: { type: string }
+        course_id: { type: string }
+        student_ids:
+          type: array
+          items:
+            type: string
+        group_name:
+          type: string
+
+    LmsGroupResponse:
+      type: object
+      properties:
+        lms_group_id:
+          type: string
+
+    ZoomMeetingRequest:
+      type: object
+      required: [cohort_id, coach_id, start_time]
+      properties:
+        cohort_id: { type: string }
+        coach_id: { type: string }
+        start_time:
+          type: string
+          format: date-time
+        duration_minutes:
+          type: integer
+          default: 30
+
+    ZoomMeetingResponse:
+      type: object
+      properties:
+        meeting_link:
+          type: string
+        meeting_id:
+          type: string
+
+    ZoomRecordingWebhook:
+      type: object
+      properties:
+        event:
+          type: string
+        payload:
+          type: object
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+
+paths:
+
+  /cohorts/assign:
+    post:
+      tags:
+        - cohorts
+      summary: Assign students to cohorts
+      description: |
+        Deterministically assign students to cohorts (FluencyLab, ComprehensionLab, DigitalSkillsLab, Rescue, or GREEN)
+        based on readiness profiles. Returns created cohort objects including meeting/link placeholders and LMS group ids.
+      security:
+        - internal_api_key: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignCohortsRequest'
+            examples:
+              example-assign:
+                summary: Sample assign request
+                value:
+                  students:
+                    - student_id: "s_demo_001"
+                      name: "Alex Demo"
+                      email: "alex@campus.edu"
+                      program: "Paralegal"
+                      time_zone: "America/Los_Angeles"
+                      availability:
+                        - "2025-12-02T17:00:00Z/2025-12-02T18:00:00Z"
+                      esl_flag: false
+                      readiness:
+                        RC: 72
+                        FL: 60
+                        DL: 85
+                        composite: 68
+                  coaches:
+                    - coach_id: "coach_01"
+                      capacity: 8
+                      time_zone: "America/Los_Angeles"
+                      skills: ["FL", "RC"]
+                  params:
+                    red_threshold: 65
+                    green_threshold: 85
+                    max_cohort_size: 4
+      responses:
+        '200':
+          description: Cohorts created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignCohortsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /cohorts/{cohort_id}:
+    get:
+      tags:
+        - cohorts
+      summary: Get cohort details
+      description: Get details for a cohort including roster, coach, meeting info and status.
+      parameters:
+        - in: path
+          name: cohort_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cohort details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cohort'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /lms/groups:
+    post:
+      tags:
+        - lms
+      summary: Create LMS group for cohort
+      description: |
+        Create a group in the LMS and return an `lms_group_id`. Implementation should call the LMS API (or use LTI provisioning APIs).
+      security:
+        - internal_api_key: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LmsGroupRequest'
+            examples:
+              example-create-group:
+                summary: Create LMS group example
+                value:
+                  cohort_id: "co_abc123"
+                  course_id: "ENG101_FALL2025"
+                  student_ids: ["s_demo_001", "s_demo_002"]
+                  group_name: "FluencyLab - Nov 30 - 5pm PT"
+      responses:
+        '201':
+          description: LMS group created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LmsGroupResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /zoom/meetings:
+    post:
+      tags:
+        - zoom
+      summary: Create a Zoom meeting for a cohort
+      description: |
+        Create a Zoom meeting via Zoom OAuth for the given cohort. Requires zoom_oauth credentials and appropriate Zoom scopes.
+      security:
+        - zoom_oauth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoomMeetingRequest'
+            examples:
+              example-create-zoom:
+                summary: Create a Zoom meeting
+                value:
+                  cohort_id: "co_abc123"
+                  coach_id: "coach_01"
+                  start_time: "2025-12-02T17:00:00Z"
+                  duration_minutes: 30
+      responses:
+        '201':
+          description: Meeting created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoomMeetingResponse'
+        '403':
+          description: Insufficient Zoom permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
+  /webhooks/zoom/recording_completed:
+    post:
+      tags:
+        - webhooks
+        - zoom
+      summary: Zoom recording completed webhook
+      description: |
+        Endpoint Zoom will call when cloud recording completes. Verify request signature and timestamp.
+        The server should map the recording to cohort by meeting topic or meeting id and enqueue audio for processing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoomRecordingWebhook'
+            examples:
+              example-zoom-webhook:
+                summary: Zoom recording.completed sample (abridged)
+                value:
+                  event: "recording.completed"
+                  payload:
+                    object:
+                      id: "987654321"
+                      topic: "ARDRA Fluency Lab - Cohort co_abc123"
+                      recording_files:
+                        - id: "file_1"
+                          recording_start: "2025-12-02T17:00:00Z"
+                          recording_end: "2025-12-02T17:30:00Z"
+                          file_type: "mp4"
+                          download_url: "https://api.zoom.us/recording/download/..."
+      responses:
+        '200':
+          description: Webhook processed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /webhooks/lms/lineitem_changed:
+    post:
+      tags:
+        - webhooks
+        - lms
+      summary: LMS webhook for line item changes
+      description: |
+        Optional: LMS may notify the tool of grade changes / lineitem modifications. Accept and sync state.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: OK
+
+  /health:
+    get:
+      tags:
+        - cohorts
+      summary: Health check
+      description: Basic service health endpoint
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ok"
