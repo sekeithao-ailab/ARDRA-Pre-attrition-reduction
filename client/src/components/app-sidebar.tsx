@@ -22,7 +22,8 @@ import {
   BookOpen,
   AlertTriangle,
   Video,
-  GraduationCap
+  GraduationCap,
+  Download
 } from "lucide-react";
 
 interface AppSidebarProps {
@@ -67,6 +68,11 @@ export function AppSidebar({
       title: "Analytics",
       url: "/analytics",
       icon: BarChart3,
+    },
+    {
+      title: "Export Data",
+      url: "/export",
+      icon: Download,
     },
     {
       title: "Sessions",

@@ -15,6 +15,7 @@ import CohortsPage from "@/pages/cohorts";
 import StudentsPage from "@/pages/students";
 import FlaggedPage from "@/pages/flagged";
 import AnalyticsPage from "@/pages/analytics";
+import ExportPage from "@/pages/export";
 import NotFound from "@/pages/not-found";
 
 function StudentRouter() {
@@ -35,6 +36,7 @@ function CoachRouter() {
       <Route path="/students" component={StudentsPage} />
       <Route path="/flagged" component={FlaggedPage} />
       <Route path="/analytics" component={AnalyticsPage} />
+      <Route path="/export" component={ExportPage} />
       <Route path="/sessions" component={DashboardPage} />
       <Route path="/settings" component={DashboardPage} />
       <Route component={NotFound} />
@@ -50,6 +52,7 @@ function AppContent() {
                        location.startsWith('/students') ||
                        location.startsWith('/flagged') ||
                        location.startsWith('/analytics') ||
+                       location.startsWith('/export') ||
                        location.startsWith('/sessions') ||
                        location.startsWith('/settings');
 

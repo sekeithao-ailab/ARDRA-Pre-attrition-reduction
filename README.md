@@ -100,6 +100,31 @@ Open http://localhost:5000 to access the application.
 - `GET /api/review-queue` — Flagged items for review
 - `GET /api/analytics` — Analytics data
 
+### Data Export API (JSON for Spreadsheets)
+- `GET /api/export/diagnostics` — Full diagnostic data with responses and scores
+- `GET /api/export/students` — Student roster with readiness scores and cohort assignments
+- `GET /api/export/cohorts` — Cohort details with coach and student lists
+
+**Export Response Format:**
+```json
+{
+  "exportDate": "2025-12-03T19:34:51.068Z",
+  "recordCount": 5,
+  "columns": ["Student ID", "Student Name", "RC Score (0-100)", ...],
+  "data": [
+    {"Student ID": "s_001", "Student Name": "Alex Demo", "RC Score (0-100)": 72, ...}
+  ]
+}
+```
+
+The export includes proper labels for spreadsheet import:
+- **Student Information**: ID, Name, Email, Program, Time Zone, ESL Flag
+- **Reading Comprehension**: Summary Response, Q1-Q3 Answers, Scores, AI Rationale
+- **Oral Fluency**: Audio URL, Transcript, WPM, Pronunciation, Prosody Scores
+- **Digital Literacy**: Task 1-3 Completion, Individual Task Scores
+- **Composite**: Overall Score, Confidence Level, Micro Tips
+- **Cohort Assignment**: Cohort ID, Type, Status, Meeting Link
+
 ### Cohorting Engine API
 - `POST /v1/cohorts/assign` — Assign students to cohorts
 - `POST /v1/lms/groups` — Create LMS groups

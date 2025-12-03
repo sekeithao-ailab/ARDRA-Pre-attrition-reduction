@@ -818,4 +818,265 @@ Educational institutions have a responsibility to ensure that all students have 
       res.status(500).json({ error: "Failed to fetch passages" });
     }
   });
+
+  // ============================================
+  // DATA EXPORT API (JSON for spreadsheet import)
+  // ============================================
+
+  // Export all diagnostic data in spreadsheet-friendly format
+  app.get("/api/export/diagnostics", async (_req, res) => {
+    try {
+      const allDiagnostics = await storage.getAllDiagnostics();
+      const allStudents = await storage.getAllStudents();
+      const allCohorts = await storage.getAllCohorts();
+      const allPassages = await storage.getAllPassages();
+
+      // Create lookup maps
+      const studentMap = new Map(allStudents.map(s => [s.id, s]));
+      const passageMap = new Map(allPassages.map(p => [p.id, p]));
+      
+      // Get cohort assignments for each student
+      const studentCohortMap = new Map<string, any>();
+      for (const cohort of allCohorts) {
+        const cohortStudents = await storage.getCohortStudents(cohort.id);
+        for (const student of cohortStudents) {
+          studentCohortMap.set(student.id, cohort);
+        }
+      }
+
+      // Build export data with flat structure and proper labels
+      const exportData = allDiagnostics.map(diagnostic => {
+        const student = studentMap.get(diagnostic.studentId);
+        const passage = diagnostic.passageId ? passageMap.get(diagnostic.passageId) : null;
+        const cohort = student ? studentCohortMap.get(student.id) : null;
+
+        // Parse comprehension answers if they exist
+        const comprehensionAnswers = diagnostic.comprehensionAnswers as any[] || [];
+        const dlTaskResults = diagnostic.dlTaskResults as any[] || [];
+
+        return {
+          // === STUDENT INFORMATION ===
+          "Student ID": student?.studentId || "",
+          "Student Name": student?.name || "",
+          "Student Email": student?.email || "",
+          "Program": student?.program || "",
+          "Time Zone": student?.timeZone || "",
+          "ESL Flag": student?.eslFlag ? "Yes" : "No",
+          "LMS ID": student?.lmsId || "",
+
+          // === DIAGNOSTIC METADATA ===
+          "Diagnostic ID": diagnostic.id,
+          "Submission Date": diagnostic.submissionTs ? new Date(diagnostic.submissionTs).toISOString() : "",
+          "Status": diagnostic.status || "",
+          "Recording Consent": diagnostic.recordingConsent ? "Yes" : "No",
+          "Consent Timestamp": diagnostic.consentTs ? new Date(diagnostic.consentTs).toISOString() : "",
+
+          // === PASSAGE INFORMATION ===
+          "Passage ID": passage?.passageId || "",
+          "Passage Title": passage?.title || "",
+          "Passage Grade Level": passage?.gradeLevel || "",
+          "Passage Word Count": passage?.wordCount || "",
+
+          // === READING COMPREHENSION RESPONSES ===
+          "Student Summary Response": diagnostic.studentSummary || "",
+          "Comprehension Q1 Answer": comprehensionAnswers[0]?.answer || "",
+          "Comprehension Q1 Correct": comprehensionAnswers[0]?.isCorrect ? "Yes" : "No",
+          "Comprehension Q2 Answer": comprehensionAnswers[1]?.answer || "",
+          "Comprehension Q2 Correct": comprehensionAnswers[1]?.isCorrect ? "Yes" : "No",
+          "Comprehension Q3 Answer": comprehensionAnswers[2]?.answer || "",
+          "Comprehension Q3 Correct": comprehensionAnswers[2]?.isCorrect ? "Yes" : "No",
+
+          // === READING COMPREHENSION SCORES ===
+          "RC Score (0-4 Rubric)": diagnostic.rcScoreRaw ?? "",
+          "RC Score (0-100)": diagnostic.rcScore100 ?? "",
+          "RC Scoring Rationale": diagnostic.rcRationale || "",
+          "RC Model Summary": diagnostic.rcModelSummary || "",
+
+          // === ORAL READING FLUENCY RESPONSES ===
+          "Audio Recording URL": diagnostic.audioUrl || "",
+          "Audio Duration (seconds)": diagnostic.audioDuration ?? "",
+          "Transcript": diagnostic.transcript || "",
+          "Transcript URL": diagnostic.transcriptUrl || "",
+
+          // === ORAL READING FLUENCY SCORES ===
+          "FL Words Per Minute": diagnostic.flWpm ?? "",
+          "FL Words Correct": diagnostic.flWordsCorrect ?? "",
+          "FL Substitutions": diagnostic.flSubstitutions ?? "",
+          "FL Omissions": diagnostic.flOmissions ?? "",
+          "FL Pronunciation Score": diagnostic.flPronunciationScore ?? "",
+          "FL Prosody Score": diagnostic.flProsodyScore ?? "",
+          "FL Score (0-100)": diagnostic.flScore100 ?? "",
+
+          // === DIGITAL LITERACY RESPONSES ===
+          "DL Task 1 (Sort Inbox) Completed": dlTaskResults.find((t: any) => t.taskId === "sort_inbox")?.completed ? "Yes" : "No",
+          "DL Task 1 Score": dlTaskResults.find((t: any) => t.taskId === "sort_inbox")?.score ?? "",
+          "DL Task 2 (Evaluate Source) Completed": dlTaskResults.find((t: any) => t.taskId === "evaluate_source")?.completed ? "Yes" : "No",
+          "DL Task 2 Score": dlTaskResults.find((t: any) => t.taskId === "evaluate_source")?.score ?? "",
+          "DL Task 3 (Cloud Document) Completed": dlTaskResults.find((t: any) => t.taskId === "cloud_document")?.completed ? "Yes" : "No",
+          "DL Task 3 Score": dlTaskResults.find((t: any) => t.taskId === "cloud_document")?.score ?? "",
+
+          // === DIGITAL LITERACY SCORES ===
+          "DL Score (0-100)": diagnostic.dlScore ?? "",
+
+          // === COMPOSITE SCORES ===
+          "Composite Score (0-100)": diagnostic.composite ?? "",
+          "Confidence Level": diagnostic.confidence ?? "",
+
+          // === AI FEEDBACK ===
+          "Micro Tips": diagnostic.microTips ? JSON.stringify(diagnostic.microTips) : "",
+          "Pronunciation Drills": diagnostic.pronunciationDrills ? JSON.stringify(diagnostic.pronunciationDrills) : "",
+
+          // === COHORT ASSIGNMENT ===
+          "Assigned Cohort ID": cohort?.cohortId || "",
+          "Cohort Type": cohort?.cohortType || "",
+          "Cohort Status": cohort?.status || "",
+          "Meeting Time": cohort?.meetingTime ? new Date(cohort.meetingTime).toISOString() : "",
+          "Meeting Link": cohort?.meetingLink || "",
+
+          // === PROCESSING INFO ===
+          "Processing Error": diagnostic.processingError || "",
+          "Created At": diagnostic.createdAt ? new Date(diagnostic.createdAt).toISOString() : ""
+        };
+      });
+
+      // Return with metadata
+      res.json({
+        exportDate: new Date().toISOString(),
+        recordCount: exportData.length,
+        columns: exportData.length > 0 ? Object.keys(exportData[0]) : [],
+        data: exportData
+      });
+
+    } catch (error) {
+      console.error("Export error:", error);
+      res.status(500).json({ error: "Failed to export diagnostics" });
+    }
+  });
+
+  // Export students summary with cohort assignments
+  app.get("/api/export/students", async (_req, res) => {
+    try {
+      const allStudents = await storage.getAllStudents();
+      const allCohorts = await storage.getAllCohorts();
+      const allDiagnostics = await storage.getAllDiagnostics();
+
+      // Create lookup maps
+      const studentDiagnosticMap = new Map<string, any>();
+      for (const d of allDiagnostics) {
+        if (!studentDiagnosticMap.has(d.studentId) || 
+            (d.status === "completed" && studentDiagnosticMap.get(d.studentId)?.status !== "completed")) {
+          studentDiagnosticMap.set(d.studentId, d);
+        }
+      }
+
+      // Get cohort assignments
+      const studentCohortMap = new Map<string, any>();
+      for (const cohort of allCohorts) {
+        const cohortStudents = await storage.getCohortStudents(cohort.id);
+        for (const student of cohortStudents) {
+          studentCohortMap.set(student.id, cohort);
+        }
+      }
+
+      const exportData = allStudents.map(student => {
+        const diagnostic = studentDiagnosticMap.get(student.id);
+        const cohort = studentCohortMap.get(student.id);
+
+        return {
+          // === STUDENT INFORMATION ===
+          "Student ID": student.studentId,
+          "Full Name": student.name,
+          "Email": student.email,
+          "Program": student.program || "",
+          "Time Zone": student.timeZone || "",
+          "ESL Flag": student.eslFlag ? "Yes" : "No",
+          "LMS ID": student.lmsId || "",
+          "Availability": student.availability ? student.availability.join("; ") : "",
+          "Registration Date": student.createdAt ? new Date(student.createdAt).toISOString() : "",
+
+          // === DIAGNOSTIC STATUS ===
+          "Diagnostic Status": diagnostic?.status || "Not Started",
+          "Diagnostic Date": diagnostic?.submissionTs ? new Date(diagnostic.submissionTs).toISOString() : "",
+
+          // === READINESS SCORES ===
+          "Reading Comprehension Score": diagnostic?.rcScore100 ?? "",
+          "Oral Fluency Score": diagnostic?.flScore100 ?? "",
+          "Digital Literacy Score": diagnostic?.dlScore ?? "",
+          "Composite Score": diagnostic?.composite ?? "",
+          "Confidence Level": diagnostic?.confidence ?? "",
+
+          // === COHORT ASSIGNMENT ===
+          "Cohort Type": cohort?.cohortType || "Not Assigned",
+          "Cohort ID": cohort?.cohortId || "",
+          "Cohort Status": cohort?.status || "",
+          "Meeting Link": cohort?.meetingLink || ""
+        };
+      });
+
+      res.json({
+        exportDate: new Date().toISOString(),
+        recordCount: exportData.length,
+        columns: exportData.length > 0 ? Object.keys(exportData[0]) : [],
+        data: exportData
+      });
+
+    } catch (error) {
+      console.error("Export error:", error);
+      res.status(500).json({ error: "Failed to export students" });
+    }
+  });
+
+  // Export cohorts summary
+  app.get("/api/export/cohorts", async (_req, res) => {
+    try {
+      const allCohorts = await storage.getAllCohorts();
+      const allCoaches = await storage.getAllCoaches();
+
+      const coachMap = new Map(allCoaches.map(c => [c.id, c]));
+
+      const exportData = await Promise.all(allCohorts.map(async (cohort) => {
+        const students = await storage.getCohortStudents(cohort.id);
+        const coach = cohort.coachId ? coachMap.get(cohort.coachId) : null;
+
+        return {
+          // === COHORT INFORMATION ===
+          "Cohort ID": cohort.cohortId,
+          "Cohort Type": cohort.cohortType,
+          "Status": cohort.status,
+          "Created Date": cohort.createdAt ? new Date(cohort.createdAt).toISOString() : "",
+
+          // === COACH INFORMATION ===
+          "Coach ID": coach?.coachId || "",
+          "Coach Name": coach?.name || "",
+          "Coach Email": coach?.email || "",
+
+          // === MEETING INFORMATION ===
+          "Meeting Time": cohort.meetingTime ? new Date(cohort.meetingTime).toISOString() : "",
+          "Meeting Link": cohort.meetingLink || "",
+          "Meeting ID": cohort.meetingId || "",
+          "LMS Group ID": cohort.lmsGroupId || "",
+
+          // === STUDENTS ===
+          "Student Count": students.length,
+          "Student Names": students.map(s => s.name).join("; "),
+          "Student Emails": students.map(s => s.email).join("; "),
+          "Student IDs": students.map(s => s.studentId).join("; "),
+
+          // === AGENDA ===
+          "Suggested Agenda": cohort.suggestedAgenda || ""
+        };
+      }));
+
+      res.json({
+        exportDate: new Date().toISOString(),
+        recordCount: exportData.length,
+        columns: exportData.length > 0 ? Object.keys(exportData[0]) : [],
+        data: exportData
+      });
+
+    } catch (error) {
+      console.error("Export error:", error);
+      res.status(500).json({ error: "Failed to export cohorts" });
+    }
+  });
 }
