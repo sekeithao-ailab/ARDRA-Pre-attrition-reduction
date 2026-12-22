@@ -8,6 +8,10 @@ Students drop out between admission and their first day. A common cause is a gap
 
 ARDRA finds the gap in one short session and routes each student to the right help while there is still time to act. The design target is a 15% relative reduction in pre-term attrition, to be tested with a randomized pilot. That number is a goal, not a measured result.
 
+## Why I built this
+
+I built ARDRA from my work in student support. As a senior onboarding specialist at Campus, I launched an exit interview program that ran for a year and reached about 85 former students. Those conversations shaped ARDRA's goal: find the gaps early and get each student to the right help while there is still time.
+
 ## How it works
 
 **Student flow**
@@ -109,3 +113,9 @@ Open `http://localhost:5000` for the student diagnostic and `/dashboard` for the
 | `DATABASE_URL` | PostgreSQL connection string |
 | `AI_INTEGRATIONS_GEMINI_API_KEY`, `AI_INTEGRATIONS_GEMINI_BASE_URL` | Gemini endpoint for comprehension scoring |
 | `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` | Optional. Enables real Zoom meetings |
+
+## About
+
+Built by Sekeitha Osborne, Student Support Team Lead at Campus. I build AI tools and workflows that keep a person in control.
+
+[LinkedIn](https://www.linkedin.com/in/sekeitha-osborne-ab43ab45/) | [More projects](https://github.com/sekeithao-ailab)
